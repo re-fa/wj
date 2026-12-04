@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تجهيز جدول الدروس للطباعة | واجبات باچر</title>
+<meta name="description" content="جدول الدروس الأسبوعي للطباعة: اختر المادة من القائمة لكل حصة وطبعه أو احفظه PDF.">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#173e8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="جدول الطباعة">
+<link rel="canonical" href="https://post.rmsup.site/gen/">
+<link rel="icon" type="image/png" sizes="512x512" href="../images/icon.png">
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.json">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+  :root {
+    --ink: #173e8a;
+    --ink-2: #2e5db0;
+    --gold: #c8a764;
+    --gold-2: #e4d6b0;
+    --paper: #ffffff;
+    --cell: #ffffff;
+    --field-bg: #ffffff;
+    --text: #0f2d66;
+    --chrome-text: #3d5684;
+    --page-bg: #e3ecfa;
+    --top-bg: #142f66;
+    --font: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
+    --s: 1;
+  }
+  html.dark {
+    --paper: #132a5e; --cell: #1b3770; --field-bg: #1b3770; --text: #edf1fa;
+    --chrome-text: #a9b8d6; --page-bg: #0b1a3d; --top-bg: #0b1a3d;
+    --gold: #d8b56a; --gold-2: #e6c98a; --ink: #173e8a;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--page-bg); }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--page-bg);
+    font-family: var(--font);
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: calc(76px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- الترويسة (نفس هوية الموقع) ---------- */
+  .top {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+    background: var(--top-bg);
+    color: #fff;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+    text-decoration: none;
+    font: 800 18px var(--font);
+    min-height: 44px;
+  }
+  .brand img { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--gold); background: #fff; }
+  .home-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.14);
+    color: #fff;
+    text-decoration: none;
+    font: 700 15px var(--font);
+  }
+  .home-link:hover { background: rgba(255,255,255,.26); }
+  .material-icons-round { font-size: 22px; line-height: 1; vertical-align: middle; }
+
+  /* ---------- شريط الأدوات (لا يُطبع) ---------- */
+  .toolbar {
+    width: min(210mm, 100%);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .toolbar p { margin: 0; font-size: 14px; font-weight: 600; color: var(--chrome-text); }
+  .toolbar .actions { display: flex; gap: 8px; }
+  .btn {
+    font: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1.5px solid var(--text);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .btn.primary { background: var(--ink); color: #fff; }
+  html.dark .btn.primary { background: #d8b56a; color: #0b1a3d; }
+  .theme-btn { width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; cursor: pointer; display: inline-grid; place-items: center; }
+  .theme-btn:hover { background: rgba(255,255,255,.26); }
+  .btn:hover { background: var(--ink-2); color: #fff; border-color: var(--ink-2); }
+  .btn:focus-visible, .banner [contenteditable]:focus-visible, .field [contenteditable]:focus-visible,
+  .footer .credit:focus-visible, .cell:focus-visible {
+    outline: 3px solid var(--gold-2);
+    outline-offset: 2px;
+  }
+
+  /* ---------- الورقة: مقاس A4 ثابت، يُصغَّر للعرض فقط ---------- */
+  .stage {
+    position: relative;
+    flex: none;
+    width: calc(210mm * var(--s));
+    height: calc(297mm * var(--s));
+  }
+  .sheet {
+    position: absolute;
+    top: 0; left: 0;
+    width: 210mm;
+    height: 297mm;
+    transform: scale(var(--s));
+    transform-origin: top left;
+    background: var(--paper);
+    padding: 12mm 11mm 10mm;
+    box-shadow: 0 10px 30px rgba(11, 31, 74, 0.14);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sheet::before {
+    content: ""; position: absolute; inset: 5mm;
+    border: 1.2px solid var(--gold); border-radius: 6px; pointer-events: none;
+  }
+  .sheet::after {
+    content: ""; position: absolute; inset: 6.4mm;
+    border: 0.5px solid rgba(184, 145, 42, .5); border-radius: 4px; pointer-events: none;
+  }
+  [contenteditable] {
+    overflow-wrap: normal; word-break: normal; hyphens: none;
+    overflow: hidden; min-width: 0; min-height: 0; outline: none;
+  }
+
+  /* ---------- الترويسة داخل الورقة ---------- */
+  .banner {
+    position: relative; z-index: 1; align-self: center;
+    width: 86%; height: 22mm;
+    background: var(--ink); border: 2px solid var(--gold); border-radius: 12px;
+    padding: 2mm 8mm; display: flex; align-items: stretch; color: #fff;
+  }
+  .banner [contenteditable] {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: 28px; font-weight: 900; line-height: 1.35;
+  }
+  .banner [contenteditable]:empty::before { content: attr(data-placeholder); color: rgba(255,255,255,.45); font-weight: 600; }
+
+  .meta {
+    position: relative; z-index: 1; display: flex; justify-content: center;
+    align-items: center; gap: 6mm; margin: 6mm 0 7mm;
+  }
+  .field {
+    display: flex; align-items: stretch; height: 12mm; width: 70mm;
+    background: var(--field-bg); border: 1.5px solid var(--gold); border-radius: 999px; overflow: hidden;
+  }
+  .field .tag {
+    display: flex; align-items: center; justify-content: center;
+    min-width: 24mm; padding: 0 4mm;
+    background: linear-gradient(90deg, #A9E2F7, var(--gold-2));
+    color: var(--ink); font-size: 17px; font-weight: 900; white-space: nowrap;
+  }
+  .field [contenteditable] {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    padding: 0 4mm; font-size: 20px; font-weight: 800; color: var(--text);
+    white-space: nowrap; text-align: center;
+  }
+  .field [contenteditable]:empty::before { content: attr(data-placeholder); color: #9aa3b5; font-size: 16px; font-weight: 600; }
+
+  /* ---------- الجدول ---------- */
+  .grid {
+    position: relative; z-index: 1; display: grid;
+    grid-template-columns: 34mm repeat(5, 1fr);
+    grid-template-rows: 13mm repeat(6, 1fr);
+    gap: 2.6mm; flex: 1; min-height: 0; margin-top: 1mm;
+  }
+  .day {
+    display: flex; align-items: center; justify-content: center;
+    background: var(--ink); color: #fff; border: 1.5px solid var(--gold);
+    border-radius: 10px; font-size: 20px; font-weight: 900;
+  }
+  .period {
+    display: flex; align-items: center; justify-content: center;
+    background: var(--ink); color: var(--gold-2); border: 1.5px solid var(--gold);
+    border-radius: 8px 16px 16px 8px; font-size: 17px; font-weight: 900;
+    white-space: nowrap; padding: 0 2mm;
+  }
+  .cell {
+    background: var(--cell); border: 1.5px solid var(--ink-2); border-radius: 10px;
+    display: flex; min-width: 0; min-height: 0; cursor: pointer;
+    transition: border-color .15s ease, background-color .15s ease;
+  }
+  .cell:hover { border-color: var(--gold); }
+  .cell:focus-visible { border-color: var(--gold); }
+  .cell .v {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 1.2mm; font-size: 28px; font-weight: 800;
+    line-height: 1.3; color: var(--text); white-space: nowrap; overflow: hidden;
+  }
+  .cell .v:empty::before { content: "＋"; color: #c3c9d6; font-weight: 600; font-size: 18px; }
+  @media print { .cell .v:empty::before { content: none; } }
+  .cell.no-class .v { color: #ff0000; }
+
+  .cell-menu {
+    position: fixed; z-index: 1000; display: none;
+    width: 220px; max-height: 60vh; overflow: auto;
+    padding: 8px; background: var(--cell); border: 1px solid #c7ccd6; border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.22);
+  }
+  .cell-menu.on { display: grid; gap: 4px; }
+  .cell-menu button {
+    font: inherit; font-size: 16px; font-weight: 800; color: var(--text);
+    background: var(--cell); border: 0; border-radius: 8px; min-height: 44px;
+    padding: 8px 14px; text-align: start; cursor: pointer;
+  }
+  .cell-menu button:hover, .cell-menu button:focus-visible { background: rgba(127,140,170,.16); outline: none; }
+  .cell-menu button.none { color: #ff0000; border-top: 1px solid #e3e6ee; border-radius: 0 0 8px 8px; margin-top: 4px; }
+  .cell-menu button.none:hover { background: rgba(255,0,0,.08); }
+
+  /* ---------- التذييل (أسماء المُعدّين) ---------- */
+  .footer {
+    position: relative; z-index: 1; display: flex; align-items: center;
+    justify-content: center; gap: 5mm; margin-top: 5mm;
+  }
+  .footer .line { width: 26mm; border-top: 1.2px solid var(--gold); }
+  .footer .credit {
+    background: var(--ink); color: #fff; border: 1.5px solid var(--gold);
+    border-radius: 999px; padding: 2.6mm 9mm; font-size: 17px; font-weight: 900;
+    white-space: nowrap; min-width: 60mm; text-align: center;
+  }
+  .footer .credit:empty::before { content: attr(data-placeholder); color: rgba(255,255,255,.45); font-weight: 600; }
+
+  @page { size: A4; margin: 0; }
+  @media print {
+    :root, :root.dark { --paper:#FFFFFF; --cell:#fff; --field-bg:#fff; --text:#173e8a; --page-bg:#fff; }
+    html, body { background: #fff; height: 297mm; min-height: 0 !important; overflow: hidden; }
+    body { padding: 0; gap: 0; display: block; color: #173e8a; }
+    .top, .toolbar, .cell-menu { display: none !important; }
+    .stage { width: 210mm !important; height: 296.5mm !important; overflow: hidden; margin: 0; }
+    .sheet { transform: none !important; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .cell:hover, .cell:focus-visible { border-color: var(--ink-2); }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="../" aria-label="الرجوع إلى الصفحة الرئيسية"><img src="../images/icon.png" alt="" width="36" height="36">واجبات باچر</a>
+  <div style="display:flex;gap:8px;align-items:center">
+    <button class="theme-btn" type="button" id="theme-btn" aria-label="تبديل المظهر"><span class="material-icons-round" aria-hidden="true">dark_mode</span></button>
+    <a class="home-link" href="../"><span class="material-icons-round" aria-hidden="true">home</span>الرئيسية</a>
+  </div>
+</header>
+
+<div class="toolbar">
+  <p>اختر المادة لكل حصة من القائمة، ثم اطبع الورقة أو اختر «حفظ بصيغة PDF».</p>
+  <div class="actions">
+    <button class="btn" type="button" id="clear">مسح الكل</button>
+    <button class="btn primary" type="button" id="print">طباعة / حفظ PDF</button>
+  </div>
+</div>
+
+<div class="stage">
+<main class="sheet" aria-label="جدول الدروس الأسبوعي">
+
+  <header class="banner">
+    <div id="school" contenteditable="true" role="textbox" aria-label="اسم المدرسة" data-placeholder="اسم المدرسة"></div>
+  </header>
+
+  <section class="meta">
+    <div class="field">
+      <span class="tag">الصف</span>
+      <div contenteditable="true" role="textbox" aria-label="الصف" data-placeholder="اكتب الصف"></div>
+    </div>
+    <div class="field">
+      <span class="tag">الشعبة</span>
+      <div contenteditable="true" role="textbox" aria-label="الشعبة" data-placeholder="اكتب الشعبة"></div>
+    </div>
+  </section>
+
+  <div class="grid" id="grid">
+    <div></div>
+    <div class="day">الأحد</div>
+    <div class="day">الاثنين</div>
+    <div class="day">الثلاثاء</div>
+    <div class="day">الأربعاء</div>
+    <div class="day">الخميس</div>
+    <!-- الصفوف الستة تُولَّد من السكربت -->
+  </div>
+
+  <footer class="footer">
+    <span class="line"></span>
+    <span class="credit" id="credit" contenteditable="true" role="textbox" aria-label="أسماء المُعدّين" data-placeholder="أسماء المُعدّين">إعداد : رضا محمد وعبدالله صعيو</span>
+    <span class="line"></span>
+  </footer>
+
+</main>
+</div>
+
+<div class="cell-menu" id="cell-menu" role="menu" aria-label="اختر المادة"></div>
+
+<script>
+  /* المظهر: نفس مفتاح الموقع الرئيسي، والطباعة دائماً فاتحة */
+  function applyTheme(dark) {
+    document.documentElement.classList.toggle('dark', dark);
+    document.querySelector('#theme-btn .material-icons-round').textContent = dark ? 'light_mode' : 'dark_mode';
+  }
+  let savedTheme = null; try { savedTheme = localStorage.getItem('theme'); } catch {}
+  applyTheme(savedTheme ? savedTheme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+  document.getElementById('theme-btn').addEventListener('click', () => {
+    const dark = !document.documentElement.classList.contains('dark');
+    applyTheme(dark);
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch {}
+  });
+
+  /* قائمة المواد المختصرة كما تظهر للطلاب في الجدول المطبوع */
+  const SUBJECTS = ['إسلامية', 'عربي', 'E', 'رياضيات', 'أحياء', 'كيمياء', 'فيزياء', 'فنية', 'رياضة'];
+  const NONE = 'لا يوجد';
+  const PERIODS = ['الدرس الأول', 'الدرس الثاني', 'الدرس الثالث', 'الدرس الرابع', 'الدرس الخامس', 'الدرس السادس'];
+  const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
+
+  /* بناء الجدول: صف لكل حصة وخانة لكل يوم */
+  const grid = document.getElementById('grid');
+  PERIODS.forEach((p, r) => {
+    const label = document.createElement('div');
+    label.className = 'period';
+    label.textContent = p;
+    grid.append(label);
+    DAYS.forEach(d => {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.tabIndex = 0;
+      cell.setAttribute('role', 'button');
+      cell.setAttribute('aria-haspopup', 'menu');
+      cell.setAttribute('aria-label', `${p} - ${d}`);
+      const v = document.createElement('span');
+      v.className = 'v';
+      cell.append(v);
+      grid.append(cell);
+    });
+  });
+  const cells = [...document.querySelectorAll('.cell')];
+  const valueOf = c => c.querySelector('.v');
+
+  /* قياس العرض على الشاشة: الورقة بمقاس A4 ثابت وتُصغَّر للعرض فقط */
+  const PAGE_PX = 210 * 96 / 25.4;
+  function setScale() {
+    const s = Math.min(1, (window.innerWidth - 32) / PAGE_PX);
+    document.documentElement.style.setProperty('--s', s);
+  }
+
+  /* يصغّر الخط تدريجياً حتى يتسع النص كاملاً دون اقتطاع أو كسر كلمة */
+  function overflows(el) {
+    return el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+  }
+  function fitOne(el, max, min) {
+    let size = max;
+    el.style.fontSize = size + 'px';
+    while (size > min && overflows(el)) { size -= 1; el.style.fontSize = size + 'px'; }
+    return size;
+  }
+  /* حجم موحّد لكل خلايا الحصص: أصغر حجم يناسب أطول نص مكتوب */
+  function fitCells() {
+    let target = 28;
+    cells.forEach(c => {
+      const v = valueOf(c);
+      if (v.textContent.trim()) target = Math.min(target, fitOne(v, 28, 12));
+    });
+    cells.forEach(c => { valueOf(c).style.fontSize = target + 'px'; });
+  }
+  const banner = document.querySelector('.banner [contenteditable]');
+  const fields = document.querySelectorAll('.field [contenteditable]');
+  const credit = document.getElementById('credit');
+  function fitAll() {
+    fitOne(banner, 28, 14);
+    fields.forEach(el => fitOne(el, 20, 11));
+    fitOne(credit, 17, 11);
+    fitCells();
+  }
+
+  /* الحقول النصية: نص عادي فقط، وبدون أسطر جديدة */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.closest('[contenteditable]')) e.preventDefault();
+  });
+  document.addEventListener('paste', e => {
+    if (!e.target.closest('[contenteditable]')) return;
+    e.preventDefault();
+    const text = (e.clipboardData || window.clipboardData).getData('text/plain').replace(/\s+/g, ' ');
+    document.execCommand('insertText', false, text);
+  });
+  document.addEventListener('input', e => {
+    const el = e.target.closest('[contenteditable]');
+    if (!el) return;
+    if (el === banner) fitOne(banner, 28, 14);
+    else if (el === credit) fitOne(credit, 17, 11);
+    else if (el.closest('.field')) fitOne(el, 20, 11);
+  });
+
+  /* قائمة اختيار المادة */
+  const menu = document.getElementById('cell-menu');
+  let menuCell = null;
+  SUBJECTS.concat(['فارغ', NONE]).forEach(name => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    b.textContent = name;
+    if (name === NONE) b.classList.add('none');
+    b.addEventListener('click', () => choose(name));
+    menu.append(b);
+  });
+
+  function openMenu(cell, x, y) {
+    menuCell = cell;
+    menu.classList.add('on');
+    const r = menu.getBoundingClientRect();
+    const left = Math.max(8, Math.min(x, innerWidth - r.width - 8));
+    const top = Math.max(8, Math.min(y, innerHeight - r.height - 8));
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+    menu.querySelector('button').focus();
+  }
+  function hideMenu(refocus) {
+    const was = menuCell;
+    menu.classList.remove('on');
+    menuCell = null;
+    if (refocus && was) was.focus();
+  }
+  function choose(name) {
+    if (!menuCell) return;
+    const v = valueOf(menuCell);
+    if (name === NONE) {
+      v.textContent = '✘';
+      menuCell.classList.add('no-class');
+    } else if (name === 'فارغ') {
+      v.textContent = '';
+      menuCell.classList.remove('no-class');
+    } else {
+      v.textContent = name;
+      menuCell.classList.remove('no-class');
+    }
+    const cell = menuCell;
+    hideMenu(false);
+    fitCells();
+    cell.focus();
+  }
+
+  cells.forEach(c => {
+    c.addEventListener('click', e => {
+      e.stopPropagation();
+      if (menuCell === c) { hideMenu(true); return; }
+      const r = c.getBoundingClientRect();
+      openMenu(c, r.left, r.bottom + 6);
+    });
+    c.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const r = c.getBoundingClientRect();
+        openMenu(c, r.left, r.bottom + 6);
+      }
+    });
+  });
+  menu.addEventListener('keydown', e => {
+    const items = [...menu.querySelectorAll('button')];
+    const i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    if (e.key === 'Tab') { e.preventDefault(); hideMenu(true); }
+  });
+  document.addEventListener('pointerdown', e => {
+    if (!e.target.closest('#cell-menu') && !e.target.closest('.cell')) hideMenu(false);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hideMenu(true); });
+  window.addEventListener('scroll', () => hideMenu(false), { passive: true });
+  window.addEventListener('resize', () => { hideMenu(false); setScale(); });
+
+  document.getElementById('clear').addEventListener('click', () => {
+    if (!confirm('هل تريد مسح كل الحقول؟ (أسماء المُعدّين تبقى)')) return;
+    document.querySelectorAll('.banner [contenteditable], .field [contenteditable]').forEach(el => el.textContent = '');
+    cells.forEach(c => { valueOf(c).textContent = ''; c.classList.remove('no-class'); });
+    fitAll();
+    banner.focus();
+  });
+  document.getElementById('print').addEventListener('click', () => { hideMenu(false); fitAll(); window.print(); });
+  window.addEventListener('beforeprint', fitAll);
+
+  setScale();
+  fitAll();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll);
+</script>
+</body>
+</html>

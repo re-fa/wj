@@ -8,7 +8,7 @@
 <meta name="keywords" content="واجبات باچر, واجبات باجر, واجبات الغد, جدول الدروس, جدول الامتحانات, واجبات مدرسية, منشور الواجبات, قناة تيليجرام">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="author" content="رضا محمد">
-<meta name="theme-color" content="#0E4D3A">
+<meta name="theme-color" content="#0b1f4a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="واجبات باچر">
 <link rel="canonical" href="https://post.rmsup.site/">
@@ -28,30 +28,25 @@
 
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"واجبات باچر","alternateName":"واجبات باجر","url":"https://post.rmsup.site/","inLanguage":"ar"}</script>
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/icon?family=Material+Icons+Round">
-<link rel="stylesheet" href="assets/css/styles.css?v=26.11.23">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="assets/css/styles.css?v=26.12.04">
 </head>
 <body data-v="home">
 
 <noscript><p style="padding:16px;text-align:center;background:#fff;color:#000">تحتاج هذه الأداة إلى تفعيل الجافاسكربت في المتصفح.</p></noscript>
 
 <div class="topwrap">
-<div class="upd-bar" id="upd-bar" hidden><span class="material-icons-round" aria-hidden="true">system_update</span><span>يتوفر تحديث جديد</span><button class="btn pri sm" type="button" onclick="applyUpd()">تحديث</button></div>
 <header class="top">
-  <div class="brand"><img src="images/icon.png" alt="" width="36" height="36">واجبات باچر</div>
+  <a class="brand" href="./" aria-label="واجبات باچر - الصفحة الرئيسية"><img src="images/icon.png" alt="" width="36" height="36">واجبات باچر</a>
   <div class="tools">
     <button class="icon-btn" id="install-btn" type="button" hidden aria-label="تثبيت التطبيق"><span class="material-icons-round">download</span></button>
-    <button class="icon-btn admin-only" id="exit-admin" type="button" aria-label="الخروج من وضع المدير" onclick="exitAdmin()"><span class="material-icons-round">logout</span></button>
+    <button class="icon-btn admin-only" id="exit-admin" type="button" aria-label="الخروج من وضع المدير" onclick="askLogout()"><span class="material-icons-round">logout</span></button>
     <button class="icon-btn" id="theme-btn" type="button" aria-label="تبديل المظهر" onclick="toggleTheme()"></button>
     <button class="icon-btn" id="lock-btn" type="button" aria-label="دخول المدير" onclick="openAdmin()"><span class="material-icons-round">lock</span></button>
   </div>
 </header>
-</div>
-
 <div id="netnote" class="netnote" hidden><span class="material-icons-round" aria-hidden="true">cloud_off</span><span id="netnote-text"></span></div>
+</div>
 
 <main id="main">
 <section id="view-home" class="view on">
@@ -62,6 +57,7 @@
   </div>
 
   <button class="btn cta-new" type="button" onclick="start()"><span class="material-icons-round">edit_note</span>منشور جديد</button>
+  <a class="btn pri big cta-print" href="gen/"><span class="material-icons-round">print</span>تجهيز جدول للطباعة</a>
   <button class="btn ghost admin-only" type="button" onclick="openMgr()" style="margin:0 12px 14px;width:calc(100% - 24px)"><span class="material-icons-round">settings</span>إدارة البيانات</button>
   <div class="group">
     <div class="row static">
@@ -86,7 +82,7 @@
     <details><summary>هل أحتاج حساباً للاستخدام؟</summary><p>لا، يكفي فتح الصفحة. وتعمل دون إنترنت بعد أول فتح، بآخر بيانات محفوظة في الجهاز.</p></details>
     <details><summary>هل يظهر المنشور من اليمين إلى اليسار في تيليجرام؟</summary><p>نعم، يُنسخ النص مع علامات الاتجاه، فتظهر الفواصل والأرقام والوسوم بالترتيب الصحيح.</p></details>
   </div>
-  <div class="copy">حقوق الطبع والنشر محفوظة © 2026 واجبات باچر<br>الإصدار <b>v26.11.23</b> · برمجة وتطوير : رضا محمد</div>
+  <div class="copy">حقوق الطبع والنشر محفوظة © 2026 واجبات باچر<br>الإصدار <b>v26.12.04</b> · برمجة وتطوير : رضا محمد</div>
 </section>
 
 <section id="view-appts" class="view">
@@ -215,21 +211,48 @@
     <div class="av-actions" id="av-admin" hidden></div>
   </div>
 </div>
-<div class="drawer-bg" id="upd-modal">
+<div class="drawer-bg" id="upd-modal" data-custom data-forced>
   <div class="drawer upd-card" role="dialog" aria-modal="true" aria-labelledby="upd-title">
-    <button class="x-close" type="button" aria-label="إغلاق" onclick="closeBg(document.getElementById('upd-modal'))"><span class="material-icons-round">close</span></button>
-    <div class="upd-ico"><span class="material-icons-round">system_update</span></div>
+    <div class="upd-ico"><span class="material-icons-round" aria-hidden="true">system_update</span></div>
     <h2 id="upd-title">يتوفر تحديث جديد</h2>
-    <p class="upd-text">أُضيفت تحسينات وإصلاحات للتطبيق. حدّث الآن لتحصل على أحدث نسخة.</p>
+    <p class="upd-text">يجب تحديث التطبيق لمتابعة الاستخدام بأحدث نسخة.</p>
+    <div class="upd-progress" id="upd-prog" hidden><div class="upd-fill" id="upd-fill"></div></div>
+    <p class="upd-pct" id="upd-pct" hidden aria-live="polite">0%</p>
+    <button class="btn pri big" id="upd-go" type="button" onclick="startUpdate()">تحديث</button>
+  </div>
+</div>
+<div class="drawer-bg" id="info-bg" data-custom>
+  <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="info-title">
+    <button class="x-close" type="button" aria-label="إغلاق" onclick="closeBg($('info-bg'))"><span class="material-icons-round">close</span></button>
+    <div class="upd-ico"><span class="material-icons-round" aria-hidden="true">admin_panel_settings</span></div>
+    <h2 id="info-title" class="center-title">أنت بوضع المدير</h2>
+    <p class="upd-text">وضع المدير مفعّل الآن، ويمكنك تعديل الجداول والمواعيد والبيانات.</p>
+    <div class="drawer-foot"><button class="btn ghost" type="button" onclick="closeBg($('info-bg'))">إغلاق</button></div>
+  </div>
+</div>
+<div class="drawer-bg" id="logout-bg" data-custom>
+  <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="logout-title">
+    <button class="x-close" type="button" aria-label="إغلاق" onclick="closeBg($('logout-bg'))"><span class="material-icons-round">close</span></button>
+    <div class="upd-ico"><span class="material-icons-round" aria-hidden="true">logout</span></div>
+    <h2 id="logout-title" class="center-title">تسجيل الخروج من وضع المدير</h2>
+    <p class="upd-text">ستحتاج إلى كلمة المرور مرة أخرى للدخول إلى وضع المدير.</p>
     <div class="form-actions">
-      <button class="btn ghost" type="button" onclick="closeBg(document.getElementById('upd-modal'))">لاحقاً</button>
-      <button class="btn pri" type="button" onclick="applyUpd()">تحديث الآن</button>
+      <button class="btn ghost" type="button" onclick="closeBg($('logout-bg'))">إغلاق</button>
+      <button class="btn danger-solid" type="button" onclick="confirmLogout()"><span class="material-icons-round" aria-hidden="true">logout</span>تسجيل خروج</button>
     </div>
-    <div class="drawer-foot"></div>
+  </div>
+</div>
+<div class="drawer-bg" id="offline-bg" data-custom>
+  <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="off-title">
+    <button class="x-close" type="button" aria-label="إغلاق" onclick="closeBg($('offline-bg'))"><span class="material-icons-round">close</span></button>
+    <div class="upd-ico"><span class="material-icons-round" aria-hidden="true">cloud_off</span></div>
+    <h2 id="off-title" class="center-title">لا يوجد اتصال بالإنترنت</h2>
+    <p class="upd-text" id="off-text">تُعرض آخر بيانات محفوظة من قاعدة البيانات.</p>
+    <div class="drawer-foot"><button class="btn pri" type="button" onclick="closeBg($('offline-bg'))">موافق</button></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="assets/js/app.js?v=26.11.23" defer></script>
+<script src="assets/js/app.js?v=26.12.04" defer></script>
 </body>
 </html>
